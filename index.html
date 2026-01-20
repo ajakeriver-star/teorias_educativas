@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil de Orientación Pedagógica</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font for Academic/Clean look -->
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Warm Academic Neutrals with Distinct Theory Colors -->
+    <!-- Palette: Background: #F9FAFB (Gray 50), Surface: #FFFFFF, Text: #1F2937 (Gray 800) -->
+    <!-- Theory Colors: Perennialism (Classic Blue), Essentialism (Slate/Gray), Progressivism (Growth Green), Critical Theory (Active Red) -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F3F4F6;
+            color: #1F2937;
+        }
+        h1, h2, h3, .serif-text {
+            font-family: 'Merriweather', serif;
+        }
+        .btn-option {
+            transition: all 0.2s ease;
+        }
+        .btn-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .btn-option.selected {
+            background-color: #4F46E5;
+            color: white;
+            border-color: #4F46E5;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 450px;
+        }
+        @media (max-width: 640px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    <!-- Application Structure Plan: 
+         1. Introduction: Sets the context and purpose of the tool.
+         2. Interactive Assessment (Wizard): Displays questions one by one to reduce cognitive load, with a progress bar.
+         3. Dynamic Dashboard (Results): 
+            - Radar Chart: To visually compare affinities across the 4 dimensions simultaneously.
+            - Dominant Profile: Highlights the user's main theory.
+            - Theory Explorer: Accordion/Grid layout to explore the details of all 4 theories based on the source text.
+         This structure transforms a linear text test into a journey of self-discovery.
+    -->
+    <!-- Visualization & Content Choices:
+         - Radar Chart (Chart.js): Chosen because the theories are not mutually exclusive; a teacher often has a mix. Radar shows the "shape" of their pedagogy perfectly.
+         - Progress Bar: Provides feedback during the 15-question assessment.
+         - Interactive Cards: For the theories in the results section, allowing users to drill down into definitions without text walls.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-serif font-bold text-xl">P</div>
+                <span class="font-bold text-gray-800 text-lg">Pedagogía<span class="text-indigo-600">Interactiva</span></span>
+            </div>
+            <nav class="hidden md:flex space-x-6 text-sm font-medium text-gray-500">
+                <span class="hover:text-indigo-600 cursor-pointer" onclick="app.reset()">Inicio</span>
+                <span class="hover:text-indigo-600 cursor-pointer">Acerca de</span>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
+
+        <!-- VIEW 1: INTRO -->
+        <section id="view-intro" class="fade-in max-w-3xl mx-auto text-center mt-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-6 serif-text leading-tight">
+                Descubre tu <span class="text-indigo-600">Filosofía Educativa</span>
+            </h1>
+            <p class="text-lg text-gray-600 mb-8 leading-relaxed">
+                La práctica docente no es neutra; está guiada por creencias profundas sobre el propósito de la educación, el rol del maestro y la naturaleza del aprendizaje.
+            </p>
+            <div class="bg-white p-6 rounded-xl shadow-md text-left mb-10 border-l-4 border-indigo-500">
+                <h3 class="text-xl font-semibold mb-2 text-gray-800">Sobre esta herramienta</h3>
+                <p class="text-gray-600 mb-4">
+                    Este instrumento interactivo analiza tus respuestas a 15 planteamientos fundamentales para identificar tu afinidad con cuatro grandes teorías pedagógicas:
+                </p>
+                <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
+                    <li class="flex items-center"><span class="w-2 h-2 bg-blue-800 rounded-full mr-2"></span>Perenialismo (Verdad Absoluta)</li>
+                    <li class="flex items-center"><span class="w-2 h-2 bg-slate-600 rounded-full mr-2"></span>Esencialismo (Núcleo Básico)</li>
+                    <li class="flex items-center"><span class="w-2 h-2 bg-green-600 rounded-full mr-2"></span>Progresismo (Centrado en el Niño)</li>
+                    <li class="flex items-center"><span class="w-2 h-2 bg-red-600 rounded-full mr-2"></span>Teoría Crítica (Transformación Social)</li>
+                </ul>
+            </div>
+            <button onclick="app.startQuiz()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-full text-lg shadow-lg transition transform hover:-translate-y-1">
+                Iniciar Diagnóstico
+            </button>
+        </section>
+
+        <!-- VIEW 2: QUIZ -->
+        <section id="view-quiz" class="hidden max-w-2xl mx-auto mt-4 fade-in">
+            <!-- Progress Bar -->
+            <div class="mb-8">
+                <div class="flex justify-between text-xs font-semibold text-gray-500 mb-1">
+                    <span>Progreso</span>
+                    <span id="progress-text">1 / 15</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 7%"></div>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 border border-gray-100 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-2 h-full bg-indigo-500"></div>
+                
+                <span class="inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-md uppercase tracking-wide font-bold mb-4">Pregunta <span id="q-number">1</span></span>
+                
+                <h2 id="q-text" class="text-2xl font-medium text-gray-900 mb-8 serif-text min-h-[120px] flex items-center">
+                    Cargando pregunta...
+                </h2>
+
+                <div class="space-y-4">
+                    <p class="text-center text-sm text-gray-500 mb-2">Nivel de acuerdo (1 = Desacuerdo, 5 = Acuerdo)</p>
+                    <div class="flex justify-between items-center gap-2">
+                        <button onclick="app.answer(1)" class="btn-option w-12 h-12 md:w-16 md:h-16 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-500 hover:border-red-400 hover:bg-red-50 hover:text-red-600 font-bold text-lg md:text-xl">1</button>
+                        <button onclick="app.answer(2)" class="btn-option w-12 h-12 md:w-16 md:h-16 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-500 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-500 font-bold text-lg md:text-xl">2</button>
+                        <button onclick="app.answer(3)" class="btn-option w-12 h-12 md:w-16 md:h-16 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 hover:bg-gray-50 hover:text-gray-700 font-bold text-lg md:text-xl">3</button>
+                        <button onclick="app.answer(4)" class="btn-option w-12 h-12 md:w-16 md:h-16 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-500 hover:border-green-300 hover:bg-green-50 hover:text-green-600 font-bold text-lg md:text-xl">4</button>
+                        <button onclick="app.answer(5)" class="btn-option w-12 h-12 md:w-16 md:h-16 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-500 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-600 font-bold text-lg md:text-xl">5</button>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-400 px-2 mt-1">
+                        <span>Totalmente en desacuerdo</span>
+                        <span>Totalmente de acuerdo</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-6">
+                <button onclick="app.prevQuestion()" id="btn-prev" class="text-gray-400 hover:text-gray-600 text-sm hidden underline">Volver a la anterior</button>
+            </div>
+        </section>
+
+        <!-- VIEW 3: RESULTS DASHBOARD -->
+        <section id="view-results" class="hidden fade-in">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-gray-900 serif-text">Tu Perfil Pedagógico</h2>
+                <p class="text-gray-600 mt-2">Basado en el análisis de tus 15 respuestas</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+                <!-- CHART SECTION -->
+                <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex flex-col justify-center items-center">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 w-full border-b pb-2">Mapa de Afinidades</h3>
+                    <p class="text-sm text-gray-500 mb-4 text-center">Visualiza hacia qué polos te inclinas más.</p>
+                    
+                    <!-- Chart Container -->
+                    <div class="chart-container">
+                        <canvas id="resultsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- PRIMARY RESULT SECTION -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- Dominant Card -->
+                    <div class="bg-gradient-to-br from-indigo-600 to-blue-700 rounded-2xl p-8 text-white shadow-xl relative overflow-hidden">
+                        <div class="absolute -right-10 -top-10 bg-white opacity-10 rounded-full w-40 h-40"></div>
+                        
+                        <h4 class="text-indigo-100 uppercase tracking-widest text-xs font-bold mb-2">Tu afinidad principal es</h4>
+                        <h2 id="result-title" class="text-4xl font-bold mb-4 serif-text">Analizando...</h2>
+                        <p id="result-description" class="text-indigo-50 leading-relaxed text-lg mb-6">
+                            ...
+                        </p>
+                        <div class="inline-block bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm">
+                            <span class="font-bold text-white">Puntuación: </span>
+                            <span id="result-score" class="text-white">0</span> / 20 máx
+                        </div>
+                    </div>
+
+                    <!-- Secondary Insights Box -->
+                    <div class="bg-orange-50 rounded-xl p-6 border border-orange-100">
+                        <h4 class="text-orange-800 font-bold mb-2 flex items-center">
+                            <span class="text-xl mr-2">💡</span> Reflexión
+                        </h4>
+                        <p class="text-gray-700 text-sm leading-relaxed">
+                            Es raro encontrar un perfil "puro". La mayoría de los educadores modernos combinan aspectos del <strong>Progresismo</strong> (metodología activa) con elementos del <strong>Esencialismo</strong> (contenidos clave). Observa tu gráfico: ¿hay equilibrio o una tendencia muy marcada?
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DETAILED EXPLORATION -->
+            <div class="mb-12">
+                <div class="max-w-3xl mx-auto mb-8 text-center">
+                    <h3 class="text-2xl font-bold text-gray-900 serif-text">Explorador de Teorías</h3>
+                    <p class="text-gray-500 mt-2">Haz clic en cada tarjeta para entender los fundamentos teóricos detrás de tus resultados.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Perenialismo Card -->
+                    <div class="bg-white rounded-xl shadow-md border-t-4 border-blue-800 p-6 hover:shadow-lg transition">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-gray-900">Perenialismo</h4>
+                            <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded font-mono">Preguntas 1, 5, 9, 13</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 h-20 overflow-y-auto">
+                            La educación es el cultivo del intelecto a través de verdades universales. Se centra en las "Grandes Obras" y en la permanencia de la naturaleza humana.
+                        </p>
+                        <div class="bg-gray-50 p-3 rounded text-xs text-gray-500">
+                            <strong>Tu Puntuación:</strong> <span id="score-perenialismo" class="font-bold text-gray-800">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Esencialismo Card -->
+                    <div class="bg-white rounded-xl shadow-md border-t-4 border-slate-600 p-6 hover:shadow-lg transition">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-gray-900">Esencialismo</h4>
+                            <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded font-mono">Preguntas 2, 6, 10, 14</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 h-20 overflow-y-auto">
+                            Transmisión de conocimientos fundamentales y habilidades prácticas para la estabilidad social. Valora la autoridad, el rigor académico y la productividad.
+                        </p>
+                        <div class="bg-gray-50 p-3 rounded text-xs text-gray-500">
+                            <strong>Tu Puntuación:</strong> <span id="score-esencialismo" class="font-bold text-gray-800">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Progresismo Card -->
+                    <div class="bg-white rounded-xl shadow-md border-t-4 border-green-600 p-6 hover:shadow-lg transition">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-gray-900">Progresismo</h4>
+                            <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded font-mono">Preguntas 3, 7, 11</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 h-20 overflow-y-auto">
+                            Educación dinámica centrada en el niño, basada en la experiencia, intereses del estudiante y preparación para una democracia en evolución.
+                        </p>
+                        <div class="bg-gray-50 p-3 rounded text-xs text-gray-500">
+                            <strong>Tu Puntuación:</strong> <span id="score-progresismo" class="font-bold text-gray-800">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Teoria Critica Card -->
+                    <div class="bg-white rounded-xl shadow-md border-t-4 border-red-600 p-6 hover:shadow-lg transition">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-gray-900">Teoría Crítica</h4>
+                            <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded font-mono">Preguntas 4, 8, 12, 15</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 h-20 overflow-y-auto">
+                            La educación como acto político para la justicia social. Crítica a la hegemonía y pedagogía para la emancipación de grupos marginados.
+                        </p>
+                        <div class="bg-gray-50 p-3 rounded text-xs text-gray-500">
+                            <strong>Tu Puntuación:</strong> <span id="score-critica" class="font-bold text-gray-800">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center py-8">
+                <button onclick="app.reset()" class="bg-gray-800 text-white px-8 py-3 rounded-lg hover:bg-gray-900 transition">Realizar el Test Nuevamente</button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-100 py-6 text-center text-sm text-gray-500 border-t mt-auto">
+        <p>Herramienta Didáctica - Fundamentos de Pedagogía de la Educación</p>
+    </footer>
+
+    <!-- LOGIC -->
+    <script>
+        const app = {
+            questions: [
+                { id: 1, text: "El objetivo principal de la educación es la búsqueda de la verdad absoluta y eterna a través de las grandes obras de la historia.", category: "perenialismo" },
+                { id: 2, text: "La escuela debe enfocarse primordialmente en transmitir un núcleo básico de conocimientos (lectura, escritura, aritmética) y valores tradicionales.", category: "esencialismo" },
+                { id: 3, text: "El aprendizaje es más efectivo cuando surge de los intereses del estudiante y se basa en la resolución de problemas prácticos.", category: "progresismo" },
+                { id: 4, text: "La educación debe ser una herramienta de transformación social para combatir la opresión y la desigualdad.", category: "critica" },
+                { id: 5, text: "Los clásicos de la literatura y la filosofía son la base fundamental de cualquier currículo, sin importar la época.", category: "perenialismo" },
+                { id: 6, text: "La disciplina académica estricta y el esfuerzo personal son esenciales para el desarrollo intelectual del alumno.", category: "esencialismo" },
+                { id: 7, text: "El aula debe ser un entorno democrático donde el profesor actúe como guía o facilitador, no como autoridad absoluta.", category: "progresismo" },
+                { id: 8, text: "El currículo escolar debe cuestionar las estructuras de poder y fomentar la conciencia política en los jóvenes.", category: "critica" },
+                { id: 9, text: "La naturaleza humana es constante, por lo tanto, la educación debe ser igual para todos en todo momento.", category: "perenialismo" },
+                { id: 10, text: "Es fundamental que el sistema educativo prepare a los ciudadanos para ser trabajadores productivos y competentes en la sociedad actual.", category: "esencialismo" },
+                { id: 11, text: "Los estudiantes aprenden mejor mediante la experimentación y la interacción social que mediante la memorización.", category: "progresismo" },
+                { id: 12, text: "El papel del docente es denunciar las injusticias sociales y empoderar a los estudiantes para cambiar su realidad.", category: "critica" },
+                { id: 13, text: "El razonamiento lógico y el cultivo del intelecto son más importantes que la formación técnica o profesional.", category: "perenialismo" },
+                { id: 14, text: "La escuela tiene la responsabilidad de preservar la herencia cultural y los estándares de excelencia de la civilización.", category: "esencialismo" },
+                { id: 15, text: "La educación nunca es neutral; siempre sirve a un propósito político o a un grupo social específico.", category: "critica" }
+            ],
+            
+            definitions: {
+                perenialismo: "Valoras la educación como el cultivo del intelecto a través de verdades universales. Crees en un currículo centrado en las 'Grandes Obras' y en la permanencia de la naturaleza humana sobre el cambio social o técnico.",
+                esencialismo: "Ves la escuela como una institución para transmitir conocimientos fundamentales y habilidades prácticas necesarias para la estabilidad social. Valoras la autoridad del maestro, el rigor académico y la preparación para la vida productiva.",
+                progresismo: "Esta corriente se centra en el niño. Crees que la educación debe ser dinámica, basada en la experiencia y enfocada en preparar al individuo para vivir en una sociedad democrática en constante evolución.",
+                critica: "Consideras que la educación es un acto político. Tu enfoque está en la justicia social, la crítica a la hegemonía y el uso de la pedagogía como un medio para la emancipación de los grupos marginados."
+            },
+
+            titles: {
+                perenialismo: "Perenialismo",
+                esencialismo: "Esencialismo",
+                progresismo: "Progresismo",
+                critica: "Teoría Crítica"
+            },
+
+            state: {
+                currentQIndex: 0,
+                answers: {}, // Stores questionId: score
+                chartInstance: null
+            },
+
+            startQuiz: function() {
+                document.getElementById('view-intro').classList.add('hidden');
+                document.getElementById('view-quiz').classList.remove('hidden');
+                document.getElementById('view-results').classList.add('hidden');
+                this.state.currentQIndex = 0;
+                this.state.answers = {};
+                this.renderQuestion();
+            },
+
+            renderQuestion: function() {
+                const q = this.questions[this.state.currentQIndex];
+                
+                // Update Text
+                document.getElementById('q-number').innerText = this.state.currentQIndex + 1;
+                document.getElementById('q-text').innerText = q.text;
+
+                // Update Progress Bar
+                const progressPct = ((this.state.currentQIndex) / 15) * 100;
+                document.getElementById('progress-bar').style.width = `${progressPct}%`;
+                document.getElementById('progress-text').innerText = `${this.state.currentQIndex + 1} / 15`;
+
+                // Handle Prev Button Visibility
+                if (this.state.currentQIndex > 0) {
+                    document.getElementById('btn-prev').classList.remove('hidden');
+                } else {
+                    document.getElementById('btn-prev').classList.add('hidden');
+                }
+
+                // Reset button styles
+                const buttons = document.querySelectorAll('.btn-option');
+                buttons.forEach(btn => btn.classList.remove('selected', 'bg-indigo-600', 'text-white', 'border-indigo-600'));
+            },
+
+            answer: function(score) {
+                const q = this.questions[this.state.currentQIndex];
+                this.state.answers[q.id] = score;
+
+                // Animation for selection
+                // (Optional visual feedback could go here)
+
+                // Move to next
+                if (this.state.currentQIndex < this.questions.length - 1) {
+                    this.state.currentQIndex++;
+                    setTimeout(() => this.renderQuestion(), 200); // Slight delay for UX
+                } else {
+                    this.finishQuiz();
+                }
+            },
+
+            prevQuestion: function() {
+                if (this.state.currentQIndex > 0) {
+                    this.state.currentQIndex--;
+                    this.renderQuestion();
+                }
+            },
+
+            finishQuiz: function() {
+                document.getElementById('view-quiz').classList.add('hidden');
+                document.getElementById('view-results').classList.remove('hidden');
+                this.calculateAndRenderResults();
+            },
+
+            calculateAndRenderResults: function() {
+                // Initialize Scores
+                let scores = {
+                    perenialismo: 0,
+                    esencialismo: 0,
+                    progresismo: 0,
+                    critica: 0
+                };
+
+                // Sum scores
+                this.questions.forEach(q => {
+                    const score = this.state.answers[q.id] || 0;
+                    scores[q.category] += score;
+                });
+
+                // Display Scores in Cards
+                document.getElementById('score-perenialismo').innerText = scores.perenialismo;
+                document.getElementById('score-esencialismo').innerText = scores.esencialismo;
+                document.getElementById('score-progresismo').innerText = scores.progresismo;
+                document.getElementById('score-critica').innerText = scores.critica;
+
+                // Determine Winner
+                let maxScore = -1;
+                let winningCategory = '';
+                
+                // Logic to handle ties (pick the first one or a specific hierarchy, here simplistic)
+                for (const [cat, score] of Object.entries(scores)) {
+                    if (score > maxScore) {
+                        maxScore = score;
+                        winningCategory = cat;
+                    }
+                }
+
+                // Normalize scores for chart (optional, but raw scores work fine since scales are similar)
+                // Note: Progresismo has 3 questions, others have 4. 
+                // To be fair visually, we should normalize to a percentage or average.
+                // Perenialismo/Esencialismo/Critica Max = 20 (4*5). Progresismo Max = 15 (3*5).
+                
+                const chartDataRaw = [
+                    scores.perenialismo,    // Max 20
+                    scores.esencialismo,    // Max 20
+                    scores.progresismo,     // Max 15
+                    scores.critica          // Max 20
+                ];
+
+                // Let's normalize to 100% for the chart to be visually accurate regarding affinity intensity
+                const chartDataNormalized = [
+                    (scores.perenialismo / 20) * 100,
+                    (scores.esencialismo / 20) * 100,
+                    (scores.progresismo / 15) * 100,
+                    (scores.critica / 20) * 100
+                ];
+
+                // Update Main Result Text
+                document.getElementById('result-title').innerText = this.titles[winningCategory];
+                document.getElementById('result-description').innerText = this.definitions[winningCategory];
+                document.getElementById('result-score').innerText = scores[winningCategory];
+
+                // Render Chart
+                this.renderChart(chartDataNormalized);
+            },
+
+            renderChart: function(data) {
+                const ctx = document.getElementById('resultsChart').getContext('2d');
+                
+                if (this.state.chartInstance) {
+                    this.state.chartInstance.destroy();
+                }
+
+                this.state.chartInstance = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Perenialismo', 'Esencialismo', 'Progresismo', 'Teoría Crítica'],
+                        datasets: [{
+                            label: 'Afinidad (%)',
+                            data: data,
+                            backgroundColor: 'rgba(79, 70, 229, 0.2)', // Indigo transparent
+                            borderColor: 'rgba(79, 70, 229, 1)', // Indigo solid
+                            pointBackgroundColor: ['#1e40af', '#475569', '#16a34a', '#dc2626'], // Matching theory colors
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(79, 70, 229, 1)',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                angleLines: {
+                                    display: true,
+                                    color: '#e5e7eb'
+                                },
+                                suggestedMin: 0,
+                                suggestedMax: 100,
+                                ticks: {
+                                    stepSize: 20,
+                                    backdropColor: 'transparent',
+                                    font: { size: 10 }
+                                },
+                                pointLabels: {
+                                    font: {
+                                        size: 12,
+                                        family: "'Inter', sans-serif",
+                                        weight: 'bold'
+                                    },
+                                    color: '#374151'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.raw.toFixed(0) + '% de afinidad máxima';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+
+            reset: function() {
+                document.getElementById('view-results').classList.add('hidden');
+                document.getElementById('view-intro').classList.remove('hidden');
+                document.getElementById('view-quiz').classList.add('hidden');
+                window.scrollTo(0, 0);
+            }
+        };
+    </script>
+</body>
+</html>
